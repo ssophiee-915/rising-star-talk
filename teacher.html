@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rising Star Talk 교사용</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Nunito:wght@500;700;800&display=swap">
+<script src="firebase-config.js"></script>
+<style>
+/* VOICE: the producer's desk behind the talk show: calm, exact, built for checking thirty students fast.
+   IDEA: the same ruled cue cards, now filed in a box; each row is one guest's card set.
+   PICTURE: the live submission table under a blue studio band of class totals.
+   COLOUR and TYPE: cue-card blue field, white ground, on-air red for what needs attention, highlighter yellow for keywords; Jua titles, Nunito + Gowun Dodum body.
+   LAYOUT: totals band, toolbar, one wide table; a side drawer opens one student's cards. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12141b);--ink:light-dark(#1a1d2b,#eceef6);--mute:light-dark(#596078,#a4aac0);--line:light-dark(#dde2ee,#2b3040);--blue:light-dark(#2347d5,#7d94ff);--on:light-dark(#fff,#0b0f2a);--band:light-dark(#2347d5,#18226a);--blue2:light-dark(#ebefff,#1b2244);--card:light-dark(#fff,#1c2030);--rule:light-dark(#c6dbf6,#2a3960);--red:light-dark(#e23c46,#ff6b72);--hl:light-dark(#fff0a0,#4a4116);--sh:light-dark(rgb(20 30 80/.18),rgb(0 0 0/.55))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Nunito,'Gowun Dodum',system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{font-family:Jua,Nunito,'Gowun Dodum',sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}
+small,.sm{font-size:14px}.mute{color:var(--mute)}[hidden]{display:none!important}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}.scroll{overflow-x:auto}
+button,input,select{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:999px;border:2px solid var(--blue);background:var(--blue);color:var(--on);font-weight:800;font-size:15px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--blue)}.btn.warn{border-color:var(--red);color:var(--red);background:transparent}
+input,select{font-size:16px;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);min-height:44px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px)}
+.brand{font-family:Jua,sans-serif;font-size:22px;display:flex;align-items:center;gap:10px;margin-right:auto;min-height:44px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 25%,transparent)}
+.brand small{font-family:Nunito,'Gowun Dodum',sans-serif;font-size:14px;color:var(--mute);font-weight:800}
+.chip{font-size:14px;padding:4px 12px;border-radius:999px;background:var(--blue2);white-space:nowrap}
+.chip.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px}
+</style>
+<header class="top"><div class="top-in">
+  <span class="brand"><i aria-hidden="true"></i>Rising Star Talk <small>교사용</small></span>
+  <span class="chip" id="liveChip">연결 전</span>
+  <span class="chip" id="whoChip" hidden></span>
+  <a class="btn ghost" href="./" target="_blank" rel="noopener">학생 화면</a>
+  <button class="btn" id="authBtn" data-act="auth" hidden>로그인</button>
+</div></header>
+
+<main>
+<style>
+.msg{max-width:720px;margin:0 auto}.msg h2{margin-bottom:10px}.msg ol{padding-left:22px}.msg li{margin-bottom:6px}.msg code{background:var(--blue2);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+</style>
+<section id="vSetup" class="band" hidden><div class="panel msg">
+  <h2>먼저 Firebase를 연결해 주세요</h2>
+  <p><code>firebase-config.js</code> 파일에 Firebase 설정값이 아직 없어요. 저장소의 <code>README.md</code> 안내대로 Firebase 프로젝트를 만들고 설정값을 붙여 넣으면 이 화면에서 학생들의 큐카드를 실시간으로 볼 수 있어요.</p>
+  <p class="mute sm">설정값이 없을 때도 학생 화면은 각자 기기에 저장하며 그대로 쓸 수 있어요.</p>
+</div></section>
+
+<section id="vLoad" class="band"><div class="panel msg"><h2>연결하는 중…</h2><p class="mute">Firebase에 연결하고 있어요.</p><p class="mute sm" id="loadErr"></p></div></section>
+
+<section id="vSignin" class="band" hidden><div class="panel msg">
+  <h2>교사용 Google 계정으로 로그인해요</h2>
+  <p>보안 규칙에 적어 둔 교사 이메일로 로그인해야 학생 기록을 볼 수 있어요. 학생들은 이 화면을 쓰지 않아요.</p>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="auth">Google로 로그인</button></div>
+  <p class="mute sm" id="signErr" style="margin-top:12px"></p>
+</div></section>
+
+<section id="vDenied" class="band" hidden><div class="panel msg">
+  <h2>이 계정에는 교사 권한이 없어요</h2>
+  <p><b id="deniedWho"></b> 계정으로 로그인했어요. Firebase 콘솔 › Firestore › 규칙에 적힌 교사 이메일과 같은지 확인해 주세요. 규칙을 고쳤다면 게시한 뒤 1분쯤 지나 다시 불러오세요.</p>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="reload">다시 불러오기</button><button class="btn ghost" data-act="auth">다른 계정으로 로그인</button></div>
+</div></section>
+
+<style>
+.hero{background:radial-gradient(110% 90% at 50% -10%,rgb(255 255 255/.22),transparent 55%),var(--band);color:#fff}
+.hero-h{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;justify-content:space-between}
+.hero h1{font-size:clamp(30px,4.4vw,46px)}.hero p{margin:8px 0 0;color:rgb(255 255 255/.9)}
+.hero select{background:#fff;color:#16247a;border-color:#fff;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.stat{background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.25);border-radius:14px;padding:12px 16px}
+.stat b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:clamp(30px,4vw,40px);line-height:1.05;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:rgb(255 255 255/.88)}.stat em{font-style:normal;font-size:15px;opacity:.85}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tools .row input{width:min(260px,100%)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;color:var(--mute);font-weight:800;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:var(--blue2)}
+.tbl .num{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}.tbl .nm{font-weight:800}.tbl .t{white-space:nowrap;color:var(--mute);font-size:14px}
+.dots{display:inline-flex;gap:4px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--mute)}.dots i.s1{border-color:var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}.dots i.s2{border-color:var(--blue);background:var(--blue)}
+.cv{display:inline-flex;gap:4px;flex-wrap:wrap}.cv span{font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);white-space:nowrap}.cv span.on{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.dev{font-size:13px;white-space:nowrap}.dev.open{color:var(--red);font-weight:800}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:12px}.legend span{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:760px){.tbl thead{display:none}.tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 4px;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:2px 0}.tbl td[data-l]::before{content:attr(data-l) " ";color:var(--mute);font-size:12px;font-weight:800;margin-right:6px}.tbl td.go{grid-column:2;grid-row:1/3;align-self:center}}
+</style>
+<section id="vDash" hidden>
+  <div class="hero band"><div class="wrap">
+    <div class="hero-h">
+      <div><h1>제출 현황</h1><p>학생들이 쓰는 내용이 저장될 때마다 이 화면에 바로 반영돼요.</p></div>
+      <label class="sr" for="cls" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">반 고르기</label>
+      <select id="cls" aria-label="반 고르기"></select>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <div class="tools">
+      <div class="row"><input id="q" type="search" placeholder="학번이나 이름 찾기" aria-label="학번이나 이름 찾기" autocomplete="off"><select id="sort" aria-label="정렬"><option value="num">학번순</option><option value="recent">최근 저장순</option><option value="need">도움이 필요한 순</option></select></div>
+      <div class="row"><button class="btn ghost" data-act="csv">CSV 내려받기</button><button class="btn ghost" data-act="printAll">제출물 인쇄</button><button class="btn" data-act="printCues">발표 카드 일괄 인쇄</button></div>
+    </div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>학번</th><th>이름</th><th>큐카드 1~5</th><th>평가 요소 1 내용</th><th>리허설</th><th>깜짝 질문</th><th>마지막 저장</th><th>기기</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="legend"><span><span class="dots"><i></i></span>작성 전</span><span><span class="dots"><i class="s1"></i></span>작성 중</span><span><span class="dots"><i class="s2"></i></span>점검 목록 완료</span><span>평가 요소 1: 큐카드 점검 목록 기준이며 점수가 아니에요.</span></div>
+  </div></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:30;background:rgb(10 14 30/.45)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:31;width:min(640px,100%);background:var(--bg);box-shadow:-20px 0 50px -20px rgb(0 0 0/.5);overflow-y:auto;padding:20px clamp(16px,3vw,28px) 40px}
+.dr-h{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:12px}.dr-h h2{font-size:30px}
+.sec{margin-top:22px}.sec>h3{margin-bottom:10px}
+.ix{--top:46px;--lh:30px;background:linear-gradient(var(--red),var(--red)) 0 var(--top)/100% 2px no-repeat,repeating-linear-gradient(transparent 0 calc(var(--lh) - 1px),var(--rule) calc(var(--lh) - 1px) var(--lh)) 0 calc(var(--top) + 2px)/100% calc(100% - var(--top) - 2px) no-repeat,var(--card);border:1px solid var(--line);border-radius:14px;padding:0 16px 12px;margin-bottom:12px;box-shadow:0 12px 24px -18px var(--sh)}
+.ix-top{height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;color:var(--mute);font-size:14px}
+.ix p{margin:0;line-height:30px}.ix .q{font-weight:800}.ix .lab{font-size:13px;color:var(--mute);font-weight:800;margin-right:6px}.ix .pre{white-space:pre-wrap}
+.kws{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle}.kws span{background:var(--hl);border-radius:8px;padding:0 10px;font-weight:800;line-height:26px}
+.cks{list-style:none;padding:0;margin:6px 0 0;font-size:14px}.cks li{line-height:1.5;padding:2px 0 2px 18px;position:relative}.cks li::before{content:"";position:absolute;left:0;top:7px;width:10px;height:10px;border-radius:50%}.cks .todo::before{border:2px solid var(--red)}.cks .tip::before{background:var(--hl);border:1px solid var(--mute)}.cks .ok::before{background:var(--blue)}
+.cov{list-style:none;padding:0;margin:0;display:grid;gap:10px}.cov li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.cov .h{grid-column:1/-1;font-weight:800}
+.bar{height:10px;border-radius:99px;background:var(--blue2);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.lg{list-style:none;padding:0;margin:0;display:grid;gap:8px}.lg li{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tags span{font-size:12px;padding:1px 8px;border-radius:999px;border:1.5px solid var(--line)}.tags .g2{background:var(--blue);border-color:var(--blue);color:var(--on)}.tags .g0{border-color:var(--red);color:var(--red)}
+</style>
+<div class="ov" id="ov" hidden data-act="close"></div>
+<aside class="drawer" id="drawer" hidden aria-labelledby="drT" role="dialog">
+  <div class="dr-h"><div><h2 id="drT"></h2><p class="mute sm" id="drS" style="margin:4px 0 0"></p></div><button class="btn ghost" data-act="close">닫기</button></div>
+  <div class="row"><button class="btn ghost" data-act="printOne">이 학생 인쇄</button><button class="btn ghost" data-act="cueOne">발표 카드 인쇄</button><button class="btn ghost" data-act="reset">기기 변경 허용</button><button class="btn warn" data-act="del">기록 삭제</button></div>
+  <div id="drB"></div>
+</aside>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:50;background:rgb(10 14 30/.55);display:grid;place-items:center;padding:16px}
+.dlg-box{background:var(--bg);border-radius:18px;padding:22px;max-width:520px;width:100%;box-shadow:0 30px 60px -20px rgb(0 0 0/.5)}.dlg-box h3{margin-bottom:10px}#dlgA{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;z-index:60;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;width:max-content;max-width:min(92vw,520px);font-weight:700;transition:opacity .25s,transform .25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{padding:26px max(5vw,16px);text-align:center;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:40px}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;font:11pt/1.55 'Gowun Dodum',Nunito,sans-serif}
+.pg{break-after:page}.pg:last-child{break-after:auto}.pg h1{font-size:17pt;margin:0 0 2pt}.pg .meta{color:#555;margin:0 0 10pt}
+.pc{border:1.2px solid #444;border-top:4px solid #e23c46;border-radius:6px;padding:7pt 11pt;margin:0 0 8pt;break-inside:avoid}.pc .pq{font-weight:800;border-bottom:1px solid #9cc3f0;padding-bottom:3pt;margin-bottom:4pt}.pc p{margin:2pt 0}.pc .lab{color:#555;font-size:9pt;margin-right:4pt}
+.cue{border:1.5px solid #333;border-top:5px solid #e23c46;border-radius:8px;padding:9pt 14pt;margin:0 0 9pt;min-height:4.6cm;break-inside:avoid}.cue .pq{font-weight:800;border-bottom:1px solid #9cc3f0;padding-bottom:4pt;margin-bottom:6pt}.cue ul{margin:0;padding-left:18pt;font-size:19pt;font-weight:800;line-height:1.45}}
+</style>
+<footer class="foot">copyright 쏘피T</footer>
+<div class="dlg" id="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h3 id="dlgT"></h3><div id="dlgB"></div><div id="dlgA"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+
+<script type="module">
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fmtT=ms=>{if(!ms)return'-';const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fmtS=s=>`${Math.floor(s/60)}:${pad(s%60)}`;
+const str=v=>typeof v==='string'?v:'';
+const HANGUL=/[ㄱ-ㅎㅏ-ㅣ가-힣]/;
+const CARDS=[
+ {id:'c1',no:1,title:'My Dream Job',area:'희망 직업',q:'What do you want to be?',qk:'어떤 직업을 갖고 싶나요?',
+  todo:['나의 관심 직업','그 직업이 하는 일'],
+  ex:[['I want to be a/an ___.','나는 ___이/가 되고 싶어요.'],['A/An ___ helps/makes/teaches ___.','___은/는 ___을 돕거나 만들거나 가르쳐요.']],
+  words:['helps sick people','makes delicious food','teaches students','designs games','takes care of animals','creates videos','protects people','fixes cars'],
+  tip:'직업 이름 앞에는 a/an을 붙여요. 직업이 하는 일을 말할 때는 동사에 -s를 붙여요. (A chef makes food.)',
+  model:'I want to be a game designer. A game designer makes fun games for people.'},
+ {id:'c2',no:2,title:'My Reason',area:'선택 이유',q:'Why are you interested in this job?',qk:'왜 이 직업에 관심이 있나요?',
+  todo:['이 직업을 선택한 이유','그 이유를 구체적으로 설명하는 내용'],
+  ex:[["I'm interested in this job because ___.",'나는 ___ 때문에 이 직업에 관심이 있어요.'],['I like ___.','나는 ___을/를 좋아해요.'],['I want to ___.','나는 ___하고 싶어요.'],['For example, ___.','예를 들어, ___.']],
+  words:['interesting','exciting','meaningful','creative','helpful','make people happy','help others','I feel happy when I ___.'],
+  tip:'Card 2에는 내가 좋아하거나 하고 싶은 것(like, want)을 써요. 내가 잘하는 것(good at)은 Card 3에 써야 내용이 겹치지 않아요. 이유 뒤에 예시를 하나 붙이면 더 구체적이에요.',
+  model:"I'm interested in this job because I love playing games. For example, I often make new game rules with my friends."},
+ {id:'c3',no:3,title:'My Connection',area:'강점·경험',q:'What makes you a good fit for this job?',qk:'내가 이 직업에 잘 맞는 이유는 무엇인가요?',
+  todo:['직업과 연결되는 나의 강점 또는 관련 경험','그 강점이나 경험이 직업과 어떻게 연결되는지 설명하기','강점과 경험 중 하나를 선택해도 괜찮아요.'],
+  ex:[["I'm good at ___.",'나는 ___을/를 잘해요.'],["I'm ___.",'나는 ___한 사람이에요.'],['I helped ___.','나는 ___을/를 도왔어요.'],['Last year, I ___.','작년에 나는 ___했어요.'],['So I can ___.','그래서 나는 ___할 수 있어요.']],
+  words:['creative','patient','kind','curious','careful','hardworking','joined a club','volunteered','won a prize','practiced every day'],
+  tip:'강점이나 경험을 말한 다음, "So I can ___."처럼 그것이 직업에 어떻게 도움이 되는지 이어 주세요. 직업의 좋은 점이 아니라 "나"에 대해 말하는 카드예요.',
+  model:"I'm creative, and I'm good at drawing characters. So I can make interesting game characters."},
+ {id:'c4',no:4,title:'My Future Plan',area:'미래 계획',q:'How will you prepare for this job?',qk:'이 직업을 위해 어떻게 준비할 건가요?',
+  todo:['앞으로 배우거나 연습하고 싶은 것','가까운 시일 안에 실천할 수 있는 구체적인 행동'],
+  ex:[['I will learn ___.','나는 ___을/를 배울 거예요.'],['I will practice ___.','나는 ___을/를 연습할 거예요.'],['This week, I will ___.','이번 주에 나는 ___할 거예요.'],['I will ___ this weekend.','나는 이번 주말에 ___할 거예요.']],
+  words:['every day','after school','in high school','read books about ___','watch videos about ___','join a club','take a class','practice drawing'],
+  tip:'조금 먼 계획 하나와 이번 주에 바로 할 수 있는 행동 하나를 함께 말하면 계획이 구체적으로 들려요.',
+  model:'I will learn coding in high school. This weekend, I will write a short story for my first game.'}
+];
+const SELF=[
+ {id:'hes',g:'유창하고 명확하게',t:'머뭇거림',d:'길게 멈추지 않고 이어서 말했나요?'},
+ {id:'pro',g:'유창하고 명확하게',t:'발음과 억양',d:'또박또박, 문장 끝을 알맞게 올리고 내렸나요?'},
+ {id:'spd',g:'유창하고 명확하게',t:'말하기 속도',d:'너무 빠르거나 느리지 않았나요?'},
+ {id:'vol',g:'유창하고 명확하게',t:'목소리 크기',d:'뒤에 앉은 친구도 들을 수 있었나요?'},
+ {id:'cue',g:'말하기 전략',t:'큐카드 활용',d:'문장을 읽지 않고 핵심어를 보고 말했나요?'},
+ {id:'eye',g:'말하기 전략',t:'시선 처리',d:'카드는 흘끗, 눈은 듣는 사람을 보았나요?'},
+ {id:'fit',g:'말하기 전략',t:'질문에 알맞게 대답하기',d:'깜짝 질문에 묻는 내용으로 답했나요?'}
+];
+const nc=()=>({ideas:'',answer:'',kw:[]});
+const blank=()=>({v:1,name:'',num:'',cards:{c1:nc(),c2:nc(),c3:nc(),c4:nc()},ladder:{c1:0,c2:0,c3:0,c4:0},ask:{friend:'',area:'',curious:'',myQ:'',checks:[false,false,false],gotQ:'',ansKw:'',add:'',addTo:'c2'},predict:[{q:'',kw:''},{q:'',kw:''},{q:'',kw:''}],drill:0,log:[],updated:'',ts:0,started:false});
+function normalize(d){
+ const b=blank();if(!d||typeof d!=='object')return b;
+ b.name=str(d.name).slice(0,40);b.num=str(d.num).slice(0,20);
+ for(const k of Object.keys(b.cards)){const c=d.cards&&d.cards[k];if(c&&typeof c==='object')b.cards[k]={ideas:str(c.ideas),answer:str(c.answer),kw:Array.isArray(c.kw)?c.kw.filter(x=>typeof x==='string'&&x.trim()).slice(0,6):[]}}
+ for(const k of Object.keys(b.ladder)){const n=Math.floor(+((d.ladder||{})[k]));b.ladder[k]=n>=0&&n<=3?n:0}
+ const a=d.ask&&typeof d.ask==='object'?d.ask:{};
+ for(const k of ['friend','area','curious','myQ','gotQ','ansKw','add'])b.ask[k]=str(a[k]);
+ if(!['like','strong','plan'].includes(b.ask.area))b.ask.area='';
+ b.ask.addTo=['c1','c2','c3','c4'].includes(a.addTo)?a.addTo:'c2';
+ b.ask.checks=[0,1,2].map(i=>!!(Array.isArray(a.checks)&&a.checks[i]));
+ if(Array.isArray(d.predict))b.predict=[0,1,2].map(i=>({q:str(d.predict[i]&&d.predict[i].q),kw:str(d.predict[i]&&d.predict[i].kw)}));
+ b.drill=Math.max(0,Math.floor(+d.drill||0));
+ if(Array.isArray(d.log))b.log=d.log.filter(l=>l&&typeof l==='object').slice(-30).map(l=>{const r={};const lr=l.r&&typeof l.r==='object'?l.r:{};SELF.forEach(s=>{r[s.id]=[0,1,2].includes(lr[s.id])?lr[s.id]:null});return {t:str(l.t),sec:Math.max(0,Math.floor(+l.sec||0)),again:Math.max(0,Math.floor(+l.again||0)),sq:str(l.sq),goal:str(l.goal),r}});
+ b.updated=str(d.updated);b.ts=Math.max(0,+d.ts||0);b.started=!!d.started&&/^\d{3,8}$/.test(b.num);return b;
+}
+const VERB_S=/\b(helps|makes|teaches|designs|creates|takes|protects|fixes|cooks|draws|writes|builds|works|plays|sells|treats|saves|cares|studies|finds|develops|grows|flies|drives|paints|sings|dances|tells|shows|gives|keeps|plans|leads|serves|repairs|invents|cuts|checks|reports|codes|films|edits|trains|coaches|cleans|bakes|delivers|manages|researches|explains|solves|performs|entertains|discovers|programs|records|produces|directs|translates|guides|supports|rescues|heals|feeds|sews|uses|tests|changes|brings|looks|runs|answers|listens|communicates|organizes|analyzes|decorates|photographs|takes care)\b/;
+const STR_RE=/\b(i'?m|i am) (very |really |so |a )?(good at|creative|patient|kind|curious|careful|hardworking|hard-working|friendly|brave|honest|active|smart|responsible|positive|calm|funny|diligent|helpful|good|strong|fast|gentle|confident|organized|outgoing|passionate|cheerful|diligent)\b|\bi can\b|\bi like to help\b/;
+const EXP_RE=/\b(i helped|last (year|month|summer|winter|week|semester)|when i was|in (elementary|middle) school|i (joined|won|made|practiced|volunteered|took|learned|went|did|played|worked|cooked|drew|wrote|built|visited|watched|read|tried|studied|taught|fixed|designed|created|started|got|participated))\b/;
+const LINK_RE=/\b(so i can|so i will|that'?s why|this (will )?helps?|it (will )?helps?|that (will )?helps?|so,? i|because of (this|that)|good for this job|useful for|which helps)\b/;
+const NEAR_RE=/\b(this (week|weekend|month|year|winter|summer|vacation)|tomorrow|today|every (day|week|morning|night|evening|weekend)|everyday|after school|on weekends|next (week|month)|during (the )?(vacation|holiday))\b/;
+function checks(id){
+ const c=S.cards[id],a=c.answer.trim(),L=a.toLowerCase(),out=[],add=(s,t,p='c')=>out.push({s,t,p});
+ const n=a.split(/[.!?]+/).filter(x=>x.trim().split(/\s+/).length>=2).length;
+ if(!a)add('todo','My Answer에 영어 답변을 써요.');
+ else{
+  if(HANGUL.test(a))add('todo','답변은 영어로 써요. 우리말은 My Ideas에 메모해요.');
+  if(a.includes('___'))add('todo','빈칸(___)을 내 말로 바꿔요.');
+  if(/[A-Za-z]\/[A-Za-z]/.test(a))add('todo','a/an, helps/makes처럼 / 로 나뉜 말은 하나만 골라 남겨요.');
+  if(id==='c1'){
+   if(/\bwant to be\b/.test(L))add('ok','되고 싶은 직업을 말했어요.');else add('todo','"I want to be a/an ___."으로 직업을 말해요.');
+   if(/\bwant to be (?!an? |the |a\/an)[a-z]/.test(L))add('tip','직업 앞에 a/an을 붙였는지 확인해요. (I want to be a nurse.)');
+   if(/\ba (?:[aeio]|u(?!ni|se|su|ro))[a-z]/.test(L))add('tip','모음 소리 앞에는 an을 써요. (an artist, an engineer)');
+   if(VERB_S.test(L))add('ok','그 직업이 하는 일을 설명했어요.');
+   else if(n>=2)add('tip','그 직업이 하는 일을 설명했나요? 주어가 한 명이면 동사에 -s를 붙여요. (A vet helps animals.)');
+   else add('todo','그 직업이 하는 일을 한 문장으로 설명해요. (A/An ___ helps ___.)');
+  }
+  if(id==='c2'){
+   if(/\bbecause\b/.test(L))add('ok','because로 이유를 말했어요.');
+   else if(/\b(i like|i love|i want to|i enjoy|i feel)\b/.test(L))add('ok','좋아하거나 하고 싶은 것으로 이유를 말했어요.');
+   else add('todo',"이유를 말해요. (I'm interested in this job because ___.)");
+   if(/\b(for example|for instance|when i|also|every|last|once|often|always)\b/.test(L)||n>=2)add('ok','이유를 구체적으로 설명했어요.');
+   else add('tip','"For example, ___."로 예시를 하나 보태 볼까요?');
+   if(/\bgood at\b/.test(L))add('tip','잘하는 것(good at)은 Card 3에 쓰면 내용이 겹치지 않아요.');
+  }
+  if(id==='c3'){
+   const ex=EXP_RE.test(L),st=STR_RE.test(L);
+   if(ex||st)add('ok',ex&&st?'나의 강점과 관련 경험을 말했어요.':ex?'관련 경험을 말했어요.':'나의 강점을 말했어요.');
+   else add('todo',"나의 강점(I'm good at ___.) 또는 경험(Last year, I ___.)을 말해요.");
+   if(LINK_RE.test(L))add('ok','강점·경험을 직업과 연결했어요.');
+   else add('tip','"So I can ___."처럼 그 강점이나 경험이 직업에 어떻게 도움이 되는지 이어 주세요.');
+   if(/\b(salary|money|popular|famous|rich)\b/.test(L))add('tip','직업의 좋은 점보다 "나"의 강점이나 경험에 집중해요.');
+  }
+  if(id==='c4'){
+   if(/\b(will|going to|plan to|want to learn|want to practice)\b/.test(L))add('ok','앞으로의 계획을 말했어요.');
+   else add('todo','"I will learn/practice ___."로 계획을 말해요.');
+   if(NEAR_RE.test(L))add('ok','곧 실천할 구체적인 행동이 있어요.');
+   else add('tip','"This week, I will ___."처럼 곧 실천할 행동을 하나 넣어 보세요.');
+  }
+  if(n>=3)add('tip',`지금 ${n}문장이에요. 발표 카드는 1~2문장을 권장해요. 핵심만 남겨 볼까요? (문장 수 자체는 평가하지 않아요)`);
+  else if(n===1&&id!=='c1')add('tip','한 문장 더(이유나 예시)를 보태면 더 구체적으로 들려요.');
+ }
+ const k=c.kw.length;
+ if(k<2)add('todo',`핵심어를 2~4개 적어요. (지금 ${k}개)`,'k');
+ else if(k>4)add('tip','핵심어는 4개 이하가 보기 쉬워요.','k');
+ else add('ok',`핵심어 ${k}개 준비 완료.`,'k');
+ if(c.kw.some(w=>w.trim().split(/\s+/).length>3))add('tip','핵심어는 문장 말고 1~3단어로 짧게!','k');
+ return out;
+}
+function cardStatus(id){const c=S.cards[id];if(!c.answer.trim()&&!c.ideas.trim()&&!c.kw.length)return 0;return checks(id).some(x=>x.s==='todo')?1:2}
+function c5Status(){const a=S.ask,n=[a.myQ,a.gotQ,a.ansKw].filter(x=>x.trim()).length;return n===0&&!a.curious.trim()?0:n===3?2:1}
+function contentOk(id){return !!S.cards[id].answer.trim()&&!checks(id).some(x=>x.s==='todo'&&x.p==='c')}
+function coverage(){return[
+ {t:'희망 직업과 선택 이유',v:(contentOk('c1')?1:0)+(contentOk('c2')?1:0),max:2,cards:'Card 1·2'},
+ {t:'자신의 강점이나 관련 경험',v:contentOk('c3')?1:0,max:1,cards:'Card 3'},
+ {t:'미래를 위한 계획',v:contentOk('c4')?1:0,max:1,cards:'Card 4'}]}
+
+let S=blank();
+const C=window.RST_CONFIG||{},col=C.collection||'rst2026';
+let rows=[],openId=null,FB=null,unsub=null;
+const AP=['Could you say that again?','Let me think.',"That's a good question."];
+
+function show(id){['vSetup','vLoad','vSignin','vDenied','vDash'].forEach(v=>$('#'+v).hidden=v!==id)}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}
+function dialog(title,html,btns){return new Promise(res=>{const dl=$('#dlg');$('#dlgT').textContent=title;$('#dlgB').innerHTML=html;$('#dlgA').innerHTML=btns.map(([l,v,c],i)=>`<button class="btn${c?' '+c:i<btns.length-1?' ghost':''}" data-v="${v}">${l}</button>`).join('');dl.hidden=false;const done=v=>{dl.hidden=true;dl.onclick=null;document.removeEventListener('keydown',kd);res(v)};const kd=e=>{if(e.key==='Escape')done('')};document.addEventListener('keydown',kd);dl.onclick=e=>{const b=e.target.closest('#dlgA button');if(b)done(b.dataset.v);else if(e.target===dl)done('')};setTimeout(()=>{const b=$('#dlgA button');if(b)b.focus()},30)})}
+
+/* ---------- 학생 한 명 분석 ---------- */
+function analyze(r){
+ S=r.data;
+ const st=CARDS.map(c=>cardStatus(c.id)).concat(c5Status());
+ const cov=coverage();
+ const ck={};CARDS.forEach(c=>ck[c.id]=checks(c.id));
+ return {st,cov,ck,covN:cov.filter(c=>c.v>=c.max).length,done:st.slice(0,4).filter(x=>x===2).length};
+}
+const clsOf=n=>n.length>=4?n.slice(0,-2):'기타';
+const clsName=p=>/^\d{2,3}$/.test(p)?`${p[0]}학년 ${+p.slice(1)}반`:p;
+let A=new Map();
+function filtered(){
+ const c=$('#cls').value||'all',q=$('#q').value.trim().toLowerCase(),so=$('#sort').value;
+ let list=rows.filter(r=>(c==='all'||clsOf(r.num)===c)&&(!q||r.num.includes(q)||r.name.toLowerCase().includes(q)));
+ if(so==='recent')list.sort((a,b)=>b.ms-a.ms);
+ else if(so==='need')list.sort((a,b)=>(A.get(a.id).done+A.get(a.id).covN)-(A.get(b.id).done+A.get(b.id).covN)||a.num.localeCompare(b.num));
+ else list.sort((a,b)=>a.num.localeCompare(b.num,undefined,{numeric:true}));
+ return list;
+}
+function render(){
+ A=new Map(rows.map(r=>[r.id,analyze(r)]));
+ const cur=$('#cls').value||'all',cl=[...new Set(rows.map(r=>clsOf(r.num)))].sort();
+ $('#cls').innerHTML=`<option value="all">전체 (${rows.length}명)</option>`+cl.map(p=>`<option value="${esc(p)}">${esc(clsName(p))} (${rows.filter(r=>clsOf(r.num)===p).length}명)</option>`).join('');
+ $('#cls').value=cl.includes(cur)?cur:'all';
+ const list=filtered(),n=list.length,an=list.map(r=>A.get(r.id));
+ const cnt=f=>an.filter(f).length,avg=n?(list.reduce((s,r)=>s+r.data.log.length,0)/n):0;
+ $('#stats').innerHTML=[[n,'명','저장한 학생'],[cnt(a=>a.done===4),'명','큐카드 1~4 점검 완료'],[cnt(a=>a.covN===3),'명','평가 요소 1 세 항목 모두'],[cnt((a,i)=>list[i]&&list[i].data.log.length>0),'명','리허설 1회 이상'],[avg.toFixed(1),'회','평균 리허설']].map(([v,u,l])=>`<div class="stat"><b>${v}<em> ${u}</em></b><span>${l}</span></div>`).join('');
+ const L=['학번','이름','큐카드','평가 요소 1','리허설','깜짝 질문','마지막 저장','기기'];
+ $('#rows').innerHTML=n?list.map(r=>{const a=A.get(r.id);return `<tr data-id="${esc(r.id)}"><td class="num" data-l="${L[0]}">${esc(r.num)}</td><td class="nm">${esc(r.name||'(이름 없음)')}</td><td data-l="${L[2]}"><span class="dots">${a.st.map((s,i)=>`<i class="s${s}" title="Card ${i+1}: ${['작성 전','작성 중','완료'][s]}"></i>`).join('')}</span></td><td data-l="${L[3]}"><span class="cv">${a.cov.map((c,i)=>`<span class="${c.v>=c.max?'on':''}">${['직업·이유','강점·경험','계획'][i]}</span>`).join('')}</span></td><td data-l="${L[4]}">${r.data.log.length}회</td><td data-l="${L[5]}">${r.data.drill}개</td><td class="t" data-l="${L[6]}">${fmtT(r.ms)}</td><td data-l="${L[7]}"><span class="dev${r.uid?'':' open'}">${r.uid?'연결됨':'변경 허용됨'}</span></td><td class="go"><button class="btn ghost" data-act="open" data-id="${esc(r.id)}">보기</button></td></tr>`}).join(''):`<tr><td colspan="9" class="empty">${rows.length?'조건에 맞는 학생이 없어요.':'아직 저장한 학생이 없어요. 학생들에게 학생 화면 주소를 알려 주세요.<br><b>'+esc(new URL('./',location.href).href)+'</b>'}</td></tr>`;
+ if(openId)renderDrawer();
+}
+
+/* ---------- 상세 ---------- */
+function covHTML(cov){return `<ul class="cov">${cov.map(c=>`<li><span class="h">${c.t} <small class="mute">${c.cards}</small></span><div class="bar"><i style="width:${Math.round(c.v/c.max*100)}%"></i></div><small class="mute">${c.v>=c.max?'담김':c.v?'일부':'아직'}</small></li>`).join('')}</ul>`}
+const kwH=kw=>kw.length?`<span class="kws">${kw.map(k=>`<span>${esc(k)}</span>`).join('')}</span>`:'<span class="mute">없음</span>';
+function renderDrawer(){
+ const r=rows.find(x=>x.id===openId);if(!r){closeDrawer();return}
+ const a=A.get(r.id),d=r.data,k=d.ask;
+ $('#drT').textContent=`${r.num} ${r.name||''}`;
+ $('#drS').textContent=`마지막 저장 ${fmtT(r.ms)} · ${r.uid?'학생 기기와 연결됨':'기기 변경 허용됨 (다음에 저장하는 기기와 연결돼요)'}`;
+ $('#drB').innerHTML=`<div class="sec"><h3>평가 요소 1 점검</h3>${covHTML(a.cov)}</div>
+ <div class="sec"><h3>큐카드</h3>${CARDS.map(c=>{const x=d.cards[c.id],cks=a.ck[c.id].filter(z=>z.s!=='ok');return `<article class="ix"><div class="ix-top"><span>Card ${c.no} · ${esc(c.title)}</span><span>${['작성 전','작성 중','점검 완료'][a.st[c.no-1]]}</span></div><p class="q">${esc(c.q)}</p><p class="pre"><span class="lab">My Ideas</span>${esc(x.ideas.trim())||'<span class="mute">없음</span>'}</p><p><span class="lab">My Answer</span>${esc(x.answer.trim())||'<span class="mute">없음</span>'}</p><p><span class="lab">Keywords</span>${kwH(x.kw)}</p>${cks.length?`<ul class="cks">${cks.map(z=>`<li class="${z.s}">${esc(z.t)}</li>`).join('')}</ul>`:''}</article>`}).join('')}
+ <article class="ix"><div class="ix-top"><span>Card 5 · Ask &amp; Answer</span><span>${['작성 전','작성 중','완료'][a.st[4]]}</span></div><p class="q">What else do you want to know?</p><p><span class="lab">질문한 친구</span>${esc(k.friend)||'-'}</p><p><span class="lab">궁금했던 내용</span>${esc(k.curious)||'-'}</p><p><span class="lab">내가 만든 질문</span>${esc(k.myQ)||'-'}</p><p><span class="lab">받은 질문</span>${esc(k.gotQ)||'-'}</p><p><span class="lab">답 핵심어</span>${esc(k.ansKw)||'-'}</p><p class="pre"><span class="lab">보충할 내용</span>${esc(k.add)||'-'}</p></article></div>
+ <div class="sec"><h3>예상 질문 대비</h3>${d.predict.filter(p=>p.q.trim()).map(p=>`<p style="margin:4px 0">${esc(p.q)} <span class="mute">→ ${esc(p.kw)||'-'}</span></p>`).join('')||'<p class="mute">없음</p>'}</div>
+ <div class="sec"><h3>연습 기록</h3><p style="margin:0 0 8px">단계별 말하기 ${CARDS.map(c=>`Card ${c.no} <b>${d.ladder[c.id]}</b>/3`).join(' · ')} · 깜짝 질문 <b>${d.drill}</b>개</p>
+ ${d.log.length?`<ul class="lg">${d.log.slice().reverse().map(l=>`<li><b>${esc(l.t)}</b> <span class="mute">· ${fmtS(l.sec)} · 다시 듣기 요청 ${l.again}회</span>${l.sq?`<br><span class="mute">깜짝 질문</span> ${esc(l.sq)}`:''}<div class="tags">${SELF.map(s=>l.r[s.id]==null?'':`<span class="g${l.r[s.id]}">${s.t} ${['더 연습','보통','잘함'][l.r[s.id]]}</span>`).join('')}</div>${l.goal?`<span class="mute">다음 목표</span> ${esc(l.goal)}`:''}</li>`).join('')}</ul>`:'<p class="mute">리허설 기록이 없어요.</p>'}</div>`;
+}
+function openDrawer(id){openId=id;renderDrawer();$('#ov').hidden=false;$('#drawer').hidden=false;$('#drawer').scrollTop=0;setTimeout(()=>{const b=$('#drawer .btn');if(b)b.focus()},30)}
+function closeDrawer(){openId=null;$('#ov').hidden=true;$('#drawer').hidden=true}
+
+/* ---------- 내보내기·인쇄 ---------- */
+function csv(){
+ const list=filtered();if(!list.length){toast('내보낼 학생이 없어요.');return}
+ const h=['학번','이름','마지막 저장'];CARDS.forEach(c=>h.push(`Card${c.no} 아이디어`,`Card${c.no} 답변`,`Card${c.no} 핵심어`));
+ h.push('Card5 궁금했던 내용','Card5 내가 만든 질문','Card5 받은 질문','Card5 답 핵심어','Card5 보충 내용','예상 질문','평가요소1 희망 직업·이유','평가요소1 강점·경험','평가요소1 계획','리허설 횟수','깜짝 질문 수','단계별 말하기(Card1~4)','최근 리허설 목표');
+ const lines=[h,...list.map(r=>{const d=r.data,a=A.get(r.id),o=[r.num,r.name,fmtT(r.ms)];CARDS.forEach(c=>{const x=d.cards[c.id];o.push(x.ideas.trim(),x.answer.trim(),x.kw.join(' / '))});const k=d.ask;o.push(k.curious,k.myQ,k.gotQ,k.ansKw,k.add,d.predict.filter(p=>p.q.trim()).map(p=>p.q+' → '+p.kw).join(' | '),...a.cov.map(c=>c.v>=c.max?'O':c.v?'△':'X'),d.log.length,d.drill,CARDS.map(c=>d.ladder[c.id]).join('-'),(d.log[d.log.length-1]||{}).goal||'');return o})];
+ const txt='﻿'+lines.map(r=>r.map(v=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\r\n');
+ const d=new Date(),fn=`RisingStarTalk_제출현황_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.csv`;
+ const u=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})),el=document.createElement('a');el.href=u;el.download=fn;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('CSV 파일을 내려받았어요. 엑셀에서 열 수 있어요.');
+}
+function pageFull(r){const d=r.data,k=d.ask;return `<section class="pg"><h1>${esc(r.num)} ${esc(r.name)}</h1><p class="meta">Rising Star Talk 큐카드 · 마지막 저장 ${fmtT(r.ms)} · 리허설 ${d.log.length}회 · 깜짝 질문 ${d.drill}개</p>${CARDS.map(c=>{const x=d.cards[c.id];return `<div class="pc"><div class="pq">Card ${c.no} · ${esc(c.q)}</div><p><span class="lab">My Ideas</span>${esc(x.ideas.trim())||'-'}</p><p><span class="lab">My Answer</span>${esc(x.answer.trim())||'-'}</p><p><span class="lab">Keywords</span>${esc(x.kw.join(' / '))||'-'}</p></div>`}).join('')}<div class="pc"><div class="pq">Card 5 · What else do you want to know?</div><p><span class="lab">궁금했던 내용</span>${esc(k.curious)||'-'}</p><p><span class="lab">내가 만든 질문</span>${esc(k.myQ)||'-'}</p><p><span class="lab">받은 질문</span>${esc(k.gotQ)||'-'}</p><p><span class="lab">답 핵심어</span>${esc(k.ansKw)||'-'}</p><p><span class="lab">보충할 내용</span>${esc(k.add)||'-'}</p></div></section>`}
+function pageCue(r){const d=r.data;return `<section class="pg"><h1>${esc(r.num)} ${esc(r.name)}</h1><p class="meta">발표 카드 · 핵심어만 보고 말해요</p>${CARDS.map(c=>`<div class="cue"><div class="pq">Card ${c.no} · ${esc(c.q)}</div><ul>${d.cards[c.id].kw.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`).join('')}<div class="cue"><div class="pq">Card 5 · What else do you want to know?</div><ul>${AP.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div></section>`}
+function printList(list,fn){if(!list.length){toast('인쇄할 학생이 없어요.');return}$('#printArea').innerHTML=list.map(fn).join('');try{window.print()}catch(e){toast('인쇄 창을 열지 못했어요.')}}
+
+/* ---------- Firebase ---------- */
+async function boot(){
+ if(!(C.firebase&&C.firebase.apiKey)){show('vSetup');$('#liveChip').textContent='설정 필요';return}
+ const B='https://www.gstatic.com/firebasejs/10.12.2/';
+ let app,Au,F;
+ try{[app,Au,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')])}
+ catch(e){$('#loadErr').textContent='Firebase 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return}
+ const fa=app.initializeApp(C.firebase,'teacher'),auth=Au.getAuth(fa),db=F.getFirestore(fa);
+ FB={auth,Au,F,db};
+ $('#authBtn').hidden=false;
+ Au.onAuthStateChanged(auth,u=>{
+  if(unsub){unsub();unsub=null}
+  if(!u||u.isAnonymous){show('vSignin');$('#authBtn').textContent='로그인';$('#whoChip').hidden=true;$('#liveChip').textContent='로그인 필요';$('#liveChip').className='chip';return}
+  $('#authBtn').textContent='로그아웃';$('#whoChip').hidden=false;$('#whoChip').textContent=u.email||'';$('#liveChip').textContent='불러오는 중…';
+  unsub=F.onSnapshot(F.collection(db,col),snap=>{
+   rows=snap.docs.map(s=>{const v=s.data()||{};return {id:s.id,num:String(v.num||s.id),name:String(v.name||''),uid:String(v.uid||''),ms:v.updatedAt&&v.updatedAt.toMillis?v.updatedAt.toMillis():0,data:normalize(v.data)}});
+   show('vDash');render();const d=new Date();$('#liveChip').textContent=`실시간 · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 갱신`;$('#liveChip').className='chip live';
+  },err=>{if(err&&err.code==='permission-denied'){$('#deniedWho').textContent=u.email||'';show('vDenied');$('#liveChip').textContent='권한 없음';$('#liveChip').className='chip'}else{toast('연결이 끊겼어요. 새로 고침해 주세요.');$('#liveChip').textContent='연결 끊김';$('#liveChip').className='chip'}});
+ });
+}
+async function signIn(){
+ if(!FB)return;const {auth,Au}=FB;$('#signErr').textContent='';
+ try{await Au.signInWithPopup(auth,new Au.GoogleAuthProvider())}
+ catch(e){const c=e&&e.code||'';
+  if(c==='auth/popup-blocked'){try{await Au.signInWithRedirect(auth,new Au.GoogleAuthProvider())}catch(x){}}
+  else if(c==='auth/unauthorized-domain')$('#signErr').textContent=`이 주소(${location.hostname})가 Firebase 승인된 도메인에 없어요. Authentication › 설정 › 승인된 도메인에 추가해 주세요.`;
+  else if(c==='auth/operation-not-allowed')$('#signErr').textContent='Firebase Authentication에서 Google 로그인을 사용 설정해 주세요.';
+  else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')$('#signErr').textContent='로그인하지 못했어요. ('+c+')';}
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click',async e=>{
+ const tr=e.target.closest('#rows tr[data-id]');const b=e.target.closest('[data-act]');
+ if(!b&&tr){openDrawer(tr.dataset.id);return}
+ if(!b)return;const a=b.dataset.act;
+ if(a==='auth'){if(FB&&FB.auth.currentUser&&!FB.auth.currentUser.isAnonymous&&b.id==='authBtn'){await FB.Au.signOut(FB.auth);closeDrawer();toast('로그아웃했어요.')}else{if(FB&&FB.auth.currentUser&&!FB.auth.currentUser.isAnonymous)await FB.Au.signOut(FB.auth);signIn()}}
+ else if(a==='reload')location.reload();
+ else if(a==='open')openDrawer(b.dataset.id);
+ else if(a==='close')closeDrawer();
+ else if(a==='csv')csv();
+ else if(a==='printAll')printList(filtered(),pageFull);
+ else if(a==='printCues')printList(filtered(),pageCue);
+ else if(a==='printOne'){const r=rows.find(x=>x.id===openId);if(r)printList([r],pageFull)}
+ else if(a==='cueOne'){const r=rows.find(x=>x.id===openId);if(r)printList([r],pageCue)}
+ else if(a==='reset'){const r=rows.find(x=>x.id===openId);if(!r||!FB)return;
+  const v=await dialog('기기 변경을 허용할까요?',`<p><b>${esc(r.num)} ${esc(r.name)}</b> 학생의 기록이 지금 연결된 기기에서 풀려요. 학생이 새 기기에서 같은 학번으로 시작하기(또는 다시 연결)를 누르면 그 기기와 연결돼요. 기록 내용은 그대로예요.</p>`,[['취소',''],['허용','y']]);
+  if(v!=='y')return;try{await FB.F.updateDoc(FB.F.doc(FB.db,col,r.id),{uid:''});toast('기기 변경을 허용했어요.')}catch(x){toast('바꾸지 못했어요. ('+(x.code||'오류')+')')}}
+ else if(a==='del'){const r=rows.find(x=>x.id===openId);if(!r||!FB)return;
+  const v=await dialog('기록을 삭제할까요?',`<p><b>${esc(r.num)} ${esc(r.name)}</b> 학생의 서버 기록을 지워요. 되돌릴 수 없어요. 학생 기기에 남은 기록은 학생이 다시 저장하면 새로 올라와요.</p>`,[['취소',''],['삭제','y','warn']]);
+  if(v!=='y')return;try{await FB.F.deleteDoc(FB.F.doc(FB.db,col,r.id));closeDrawer();toast('삭제했어요.')}catch(x){toast('삭제하지 못했어요. ('+(x.code||'오류')+')')}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#drawer').hidden&&$('#dlg').hidden)closeDrawer()});
+['cls','q','sort'].forEach(id=>$('#'+id).addEventListener('input',render));
+boot();
+</script>
+</body>
+</html>

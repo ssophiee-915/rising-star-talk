@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Rising Star Talk 보안 규칙
+// Firebase 콘솔 › Firestore Database › 규칙 탭에 전체를 붙여 넣고,
+// 아래 TEACHER_EMAIL@example.com 을 선생님 Google 이메일로 바꾼 뒤 "게시"를 누르세요.
+// 선생님이 여러 명이면 ['a@gmail.com', 'b@gmail.com'] 처럼 쉼표로 더 적으면 돼요.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isTeacher() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') in ['TEACHER_EMAIL@example.com'];
+    }
+
+    // 학생은 자기 기기(익명 로그인 uid)로만 자기 학번 문서를 쓰고 읽을 수 있어요.
+    function validStudentWrite(studentId) {
+      let d = request.resource.data;
+      return request.auth != null
+        && d.keys().hasOnly(['v', 'num', 'name', 'uid', 'data', 'updatedAt'])
+        && d.uid == request.auth.uid
+        && d.num == studentId
+        && d.name is string && d.name.size() <= 40
+        && d.data is map
+        && d.updatedAt == request.time;
+    }
+
+    match /rst2026/{studentId} {
+      allow read: if isTeacher()
+        || (request.auth != null
+            && (resource == null || resource.data.uid == request.auth.uid || resource.data.uid == ''));
+
+      allow create: if studentId.matches('^[0-9]{3,8}$') && validStudentWrite(studentId);
+
+      allow update: if validStudentWrite(studentId)
+        && (resource.data.uid == request.auth.uid || resource.data.uid == '');
+
+      // 선생님: 기기 변경 허용(uid 비우기)과 삭제
+      allow update, delete: if isTeacher();
+    }
+  }
+}
