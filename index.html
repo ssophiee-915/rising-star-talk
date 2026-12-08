@@ -585,13 +585,13 @@ const CFG=window.RST_CONFIG||{};
 const CLOUD_ON=!!(CFG.firebase&&CFG.firebase.apiKey);
 let cloud=null,cst=CLOUD_ON?'connecting':'off',cloudT=null,cloudAt='',linking=false,linkedNum=null;
 const blankContent=s=>!Object.values(s.cards).some(c=>c.ideas.trim()||c.answer.trim()||c.kw.length)&&!['curious','myQ','gotQ','ansKw','add'].some(k=>s.ask[k].trim())&&!s.log.length&&!s.predict.some(p=>p.q.trim())&&!s.drill;
-function scheduleCloud(){if(!cloud||!S.started||linkedNum!==S.num||cst==='locked')return;clearTimeout(cloudT);cloudT=setTimeout(pushCloud,2500)}
+function scheduleCloud(){if(!cloud||!S.started||linkedNum!==S.num||cst==='locked'||cst==='roster')return;clearTimeout(cloudT);cloudT=setTimeout(pushCloud,2500)}
 async function pushCloud(){
  clearTimeout(cloudT);cloudT=null;
- if(!cloud||!S.started||linkedNum!==S.num||cst==='locked')return;
+ if(!cloud||!S.started||linkedNum!==S.num||cst==='locked'||cst==='roster')return;
  const num=S.num;cst='saving';status();
  try{await cloud.save(num,S.name.trim(),JSON.parse(JSON.stringify(S)));if(S.num===num){cst='ok';cloudAt=now().slice(11)}}
- catch(e){cst=e&&e.code==='permission-denied'?'locked':'error'}
+ catch(e){if(e&&e.code==='permission-denied'){let r=null;try{r=await cloud.load(num)}catch(x){}cst=r&&r.state==='locked'?'locked':'roster'}else cst='error'}
  status();if(view==='start')renderCloudMsg();
 }
 async function link(){
@@ -626,6 +626,7 @@ function renderCloudMsg(){
  if(cst==='ok'||cst==='saving')h='쓰는 내용이 선생님 서버에 자동으로 저장되고 있어요.';
  else if(cst==='connecting'||cst==='idle')h='선생님 서버에 연결하고 있어요…';
  else if(cst==='locked'){w=true;h='이 학번은 다른 기기에 연결돼 있어요. 원래 쓰던 기기에서 이어 쓰거나, 선생님께 <b>기기 변경 허용</b>을 부탁하세요. 허용되면 아래 버튼을 눌러요. 그동안 쓰는 내용은 이 기기에만 저장돼요.<br><button class="btn ghost" data-act="relink">다시 연결</button>'}
+ else if(cst==='roster'){w=true;h=`선생님 명단에 없는 학번·이름이에요. 선생님 명단과 똑같이 고쳐 적고 <b>다시 확인</b>을 눌러요. 그동안 쓰는 내용은 이 기기에만 저장돼요.<div class="fields" style="margin-top:6px"><div><label class="fl" for="fixNum">학번</label><input id="fixNum" inputmode="numeric" maxlength="8" value="${esc(S.num)}" autocomplete="off"></div><div><label class="fl" for="fixName">이름</label><input id="fixName" maxlength="20" value="${esc(S.name)}" autocomplete="off"></div></div><button class="btn" data-act="fixJoin">다시 확인</button>`}
  else{w=true;h='선생님 서버에 저장하지 못했어요. 인터넷 연결을 확인한 뒤 다시 연결을 눌러요. 그동안 쓰는 내용은 이 기기에만 저장돼요.<br><button class="btn ghost" data-act="relink">다시 연결</button>'}
  m.hidden=false;m.className='note'+(w?' warn':'');m.innerHTML=h;
 }
@@ -705,6 +706,7 @@ function status(){const el=$('#saveChip');
   else if(cst==='connecting'||cst==='idle')t='서버 연결 중…';
   else if(cst==='ok')t=cloudAt?`선생님께 저장됨 ${cloudAt}`:'선생님 서버 연결됨';
   else if(cst==='locked'){t='다른 기기에 연결된 학번';w=true}
+  else if(cst==='roster'){t='명단과 다른 학번·이름';w=true}
   else{t='서버 저장 안 됨 · 기기에는 저장됨';w=true}
   el.textContent=t;el.className='chip'+(w?' warn':'');return}if(!LS){el.textContent='자동 저장 안 됨 · 백업 코드 필요';el.className='chip warn';return}el.textContent=saved?`자동 저장됨 ${saved.slice(11)}`:'아직 저장 전';el.className='chip'}
 function renderRubric(){$('#rubric').innerHTML=RUBRIC.map(r=>`<details class="rb"><summary><span>${esc(r.t)}${r.tag?` <small>(${r.tag})</small>`:''}</span><span class="rb-p">${r.p}점</span></summary>${r.items.length?`<p class="rb-items">${r.items.map(i=>`<span>${esc(i)}</span>`).join('')}</p>`:''}<ol class="rb-lv">${r.lv.map(([p,t])=>`<li><b>${p}</b><span>${esc(t)}</span></li>`).join('')}</ol><p class="mute sm" style="margin-bottom:14px">이 앱에서 연습하는 곳: ${esc(r.where)}</p></details>`).join('')+'<p class="mute sm">본인 의사에 의한 미응시(백지 제출 포함)는 0점이에요.</p>'}
@@ -1068,11 +1070,14 @@ document.addEventListener('click',async e=>{
  const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
  switch(a){
  case 'goCard':if(id==='c5')go('ask');else{cur=id;go('cards')}break;
- case 'join':{const num=($('#fNum').value||'').replace(/\D/g,''),name=($('#fName').value||'').trim();
+ case 'join':{const num=($('#fNum').value||'').replace(/\D/g,''),name=($('#fName').value||'').replace(/\s+/g,'');
   if(num.length<3||num.length>8){toast('학번을 숫자로 정확히 적어 주세요. (예: 20315)');$('#fNum').focus();break}
   if(!name){toast('이름을 적어 주세요.');$('#fName').focus();break}
   S.num=num;S.name=name.slice(0,20);S.started=true;unlink();persist();who();renderStart();link();
   toast(CLOUD_ON?'시작했어요! 선생님 서버에 연결할게요.':'시작했어요! 쓰는 내용은 이 기기에 자동으로 저장돼요.');break}
+ case 'fixJoin':{const num=($('#fixNum').value||'').replace(/\D/g,''),name=($('#fixName').value||'').replace(/\s+/g,'');
+  if(num.length<3||num.length>8){toast('학번을 숫자로 정확히 적어 주세요.');break}if(!name){toast('이름을 적어 주세요.');break}
+  S.num=num;S.name=name.slice(0,20);unlink();persist();who();renderStart();link();break}
  case 'relink':if(cloud){cst='idle';link()}else location.reload();break;
  case 'recSave':{const t=(R.blob&&R.blob.type)||'';const ext=/mp4|aac|m4a/.test(t)?'m4a':/ogg/.test(t)?'ogg':'webm';saveBlob(R.blob,(('리허설_'+label().replace(/\s+/g,'_')+'_'+now().replace(/\D/g,'')).replace(/[^\p{L}\p{N}_-]/gu,''))+'.'+ext);break}
  case 'goNext':if(b.dataset.v==='cards'&&b.dataset.id)cur=b.dataset.id;if(b.dataset.v==='practice'&&b.dataset.id)PM=b.dataset.id;go(b.dataset.v||'cards');break;

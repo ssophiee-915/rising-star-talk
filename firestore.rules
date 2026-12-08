@@ -26,18 +26,29 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    // 선생님이 명단 확인을 켜면(_on 문서) 명단의 "학번_이름" 문서가 있는 학생만 저장할 수 있어요.
+    function rosterOk(studentId) {
+      return !exists(/databases/$(database)/documents/rst2026_roster/_on)
+        || exists(/databases/$(database)/documents/rst2026_roster/$(studentId + '_' + request.resource.data.name));
+    }
+
     match /rst2026/{studentId} {
       allow read: if isTeacher()
         || (request.auth != null
             && (resource == null || resource.data.uid == request.auth.uid || resource.data.uid == ''));
 
-      allow create: if studentId.matches('^[0-9]{3,8}$') && validStudentWrite(studentId);
+      allow create: if studentId.matches('^[0-9]{3,8}$') && validStudentWrite(studentId) && rosterOk(studentId);
 
-      allow update: if validStudentWrite(studentId)
+      allow update: if validStudentWrite(studentId) && rosterOk(studentId)
         && (resource.data.uid == request.auth.uid || resource.data.uid == '');
 
       // 선생님: 기기 변경 허용(uid 비우기)과 삭제
       allow update, delete: if isTeacher();
+    }
+
+    // 학생 명단: 선생님만 보고 고칠 수 있어요.
+    match /rst2026_roster/{rid} {
+      allow read, write: if isTeacher();
     }
   }
 }
